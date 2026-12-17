@@ -27,6 +27,7 @@ import { fetchSetCatalogIndex, fetchSetById, getItemLabel, getSlotItemOptions, g
 import { ESO_ENCHANTS } from '@/data/esoEnchants';
 import { ESO_POISONS } from '@/data/esoPoisons';
 import { getCritDamageBreakdown, getSetSummary, type CritDamageBreakdown } from '@/lib/critDamage';
+import { getArmorPenetrationBreakdown, type ArmorPenetrationBreakdown } from '@/lib/armorPenetration';
 import useOutsideClick from '@/hooks/useOutsideClick';
 import {
   decodeScribingSkillId,
@@ -824,6 +825,27 @@ function CritDamageValue({ breakdown, children }: { breakdown: CritDamageBreakdo
       <span className="mt-2 block border-t border-[#d6b46b]/50 pt-2 text-white/70">
         Total before cap: {breakdown.calculatedTotal}% · Cap: {breakdown.cap}%
       </span>
+    </>}>
+      {children}
+    </PortalTooltip>
+  );
+}
+
+function ArmorPenetrationValue({ breakdown, children }: { breakdown: ArmorPenetrationBreakdown; children: ReactNode }) {
+  const formatValue = (value: number) => value.toLocaleString('en-US');
+  return (
+    <PortalTooltip content={<>
+      <span className="mb-2 block font-bold text-[#f7e7ba]">Penetration: {formatValue(breakdown.total)}</span>
+      <span className="mb-1 block text-white/60">Calculation sources</span>
+      {breakdown.contributions.map(({ source, value }, index) => (
+        <span key={`${source}-${index}`} className="flex justify-between gap-4 border-b border-white/10 py-0.5 last:border-0">
+          <span>{source}</span><span className="shrink-0 text-[#f7e7ba]">+{formatValue(value)}</span>
+        </span>
+      ))}
+      <span className="mt-2 block border-t border-[#d6b46b]/50 pt-2 text-white/70">
+        Total before cap: {formatValue(breakdown.calculatedTotal)} · Target armor: {formatValue(breakdown.cap)}
+      </span>
+      <span className="block text-white/70">Over cap: {formatValue(breakdown.overCap)}</span>
     </>}>
       {children}
     </PortalTooltip>
@@ -3096,6 +3118,7 @@ export default function EncountersPage() {
               const className = getClassForSkillLine(skillLines[0]);
               const sets = getSetSummary(playerStuff.sets, catalogSets);
               const critDamage = getCritDamageBreakdown(player, playerStuff, players, allEncounterPlayerStuff, catalogSets);
+              const penetration = getArmorPenetrationBreakdown(player, playerStuff, players, allEncounterPlayerStuff, catalogSets);
               const food = ESO_FOODS.find((item) => String(item.id) === playerStuff.food || item.name === playerStuff.food)?.name ?? playerStuff.food ?? 'None';
               const foodEffect = ESO_FOODS.find((item) => String(item.id) === playerStuff.food || item.name === playerStuff.food)?.effect;
               const potion = ESO_POTIONS.find((item) => String(item.id) === playerStuff.potion || item.name === playerStuff.potion)?.name ?? playerStuff.potion ?? 'None';
@@ -3123,6 +3146,9 @@ export default function EncountersPage() {
                   <CritDamageValue breakdown={critDamage}>
                     <p className="mb-2 cursor-help text-center text-xs font-semibold text-[#f7e7ba] underline decoration-dotted underline-offset-2">Crit Damage: {critDamage.total}%</p>
                   </CritDamageValue>
+                  <ArmorPenetrationValue breakdown={penetration}>
+                    <p className="mb-2 cursor-help text-center text-xs font-semibold text-[#f7e7ba] underline decoration-dotted underline-offset-2">Penetration: {penetration.total.toLocaleString('en-US')}</p>
+                  </ArmorPenetrationValue>
                   <p style={{ height: `${descriptionLineCount * 1.25}em` }} className="mb-4 mt-1 overflow-hidden whitespace-pre-wrap break-words text-left text-sm leading-[1.25em] text-white/70">{playerStuff.description}</p>
                   <div className="mb-3 flex w-full justify-center">
                     {renderActionBar(player.id, playerStuff.competencies, playerStuff.food, playerStuff.potion, true)}
@@ -3192,6 +3218,7 @@ export default function EncountersPage() {
                 const emptyPlayerStuff = createEmptyFightPlayerStuff(player);
                 const setSummary = getSetSummary(playerStuff.sets, catalogSets);
                 const critDamage = getCritDamageBreakdown(player, playerStuff, players, allEncounterPlayerStuff, catalogSets);
+                const penetration = getArmorPenetrationBreakdown(player, playerStuff, players, allEncounterPlayerStuff, catalogSets);
                 const classMasteries = [player.classMasteries.firstClassMastery, player.classMasteries.secondClassMastery].filter(Boolean);
                 const descriptionLineCount = Math.max(1, ...visiblePlayers.map((visiblePlayer) => {
                   const description = fight.playersStuff.find((entry) => entry.id === visiblePlayer.id)?.description ?? '';
@@ -3265,6 +3292,12 @@ export default function EncountersPage() {
                             <CritDamageValue breakdown={critDamage}>
                               <span className="block cursor-help text-sm font-bold text-[#f7e7ba] underline decoration-dotted underline-offset-2">{critDamage.total}%</span>
                             </CritDamageValue>
+                          </div>
+                          <div className="mt-2 rounded-md border border-[#d6b46b]/60 bg-[#d6b46b]/10 px-3 py-2 text-center">
+                            <span className="block text-[10px] font-medium uppercase tracking-wide text-yellow-100/70">Penetration</span>
+                            <ArmorPenetrationValue breakdown={penetration}>
+                              <span className="block cursor-help text-sm font-bold text-[#f7e7ba] underline decoration-dotted underline-offset-2">{penetration.total.toLocaleString('en-US')}</span>
+                            </ArmorPenetrationValue>
                           </div>
                         </div>
 
